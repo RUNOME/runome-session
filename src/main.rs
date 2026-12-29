@@ -6,12 +6,16 @@ mod manager;
 mod services;
 mod shell;
 
-use std::{env, pin::pin, process::ExitCode, sync::Arc};
+use std::{env, io, pin::pin, process::ExitCode, sync::Arc, thread};
 
 use futures::{
     StreamExt,
-    channel::mpsc::{self, UnboundedReceiver},
+    channel::mpsc::{self, UnboundedReceiver, UnboundedSender},
     future::select,
+};
+use signal_hook::{
+    consts::{SIGHUP, SIGINT, SIGTERM},
+    iterator::Signals,
 };
 use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
@@ -67,9 +71,24 @@ async fn watch_programs(bus: &Connection, session: &Session) -> zbus::Result<()>
     Ok(())
 }
 
+/// Ends the session in the usual way when the system asks for it, such as when the login manager stops.
+fn watch_stop_signals(events: UnboundedSender<Event>) -> io::Result<()> {
+    let mut signals = Signals::new([SIGTERM, SIGINT, SIGHUP])?;
+    thread::Builder::new().name("signals".to_owned()).spawn(move || {
+        for signal in &mut signals {
+            info!(signal, "The system stops the session");
+            if events.unbounded_send(Event::End(Ending::LogOut)).is_err() {
+                break;
+            }
+        }
+    })?;
+    Ok(())
+}
+
 /// Runs the session until it ends and returns how.
 async fn run(options: &Options) -> Result<Ending, AnyError> {
     let (events, received) = mpsc::unbounded();
+    watch_stop_signals(events.clone())?;
     let session = Arc::new(Session::new(events.clone()));
     let bus = connection::Builder::session()
         .serve_at(OBJECT_PATH, GnomeInterface(session.clone()))
