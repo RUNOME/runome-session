@@ -1,6 +1,6 @@
 [Unit]
 Description=RUNOME session
 BindsTo=graphical-session.target
-Wants=graphical-session-pre.target runome-settings-daemon.service xdg-desktop-autostart.target
+Wants=graphical-session-pre.target runome-settings-daemon.service rnautilus-portal.service xdg-desktop-autostart.target
 After=graphical-session-pre.target
 Before=graphical-session.target xdg-desktop-autostart.target
