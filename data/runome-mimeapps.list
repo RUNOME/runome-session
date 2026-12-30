@@ -1,0 +1,22 @@
+[Default Applications]
+inode/directory=org.runome.Nautilus.desktop
+application/zip=org.runome.Nautilus.desktop
+application/x-7z-compressed=org.runome.Nautilus.desktop
+application/x-tar=org.runome.Nautilus.desktop
+application/x-compressed-tar=org.runome.Nautilus.desktop
+application/x-bzip2-compressed-tar=org.runome.Nautilus.desktop
+application/x-bzip-compressed-tar=org.runome.Nautilus.desktop
+application/x-xz-compressed-tar=org.runome.Nautilus.desktop
+application/x-zstd-compressed-tar=org.runome.Nautilus.desktop
+application/gzip=org.runome.Nautilus.desktop
+application/x-bzip2=org.runome.Nautilus.desktop
+application/x-xz=org.runome.Nautilus.desktop
+application/zstd=org.runome.Nautilus.desktop
+application/vnd.rar=org.runome.Nautilus.desktop
+application/x-rar=org.runome.Nautilus.desktop
+application/x-cd-image=org.runome.Nautilus.desktop
+application/vnd.ms-cab-compressed=org.runome.Nautilus.desktop
+application/x-java-archive=org.runome.Nautilus.desktop
+text/plain=org.runome.TextEditor.desktop
+application/x-zerosize=org.runome.TextEditor.desktop
+x-scheme-handler/terminal=org.runome.Console.desktop

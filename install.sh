@@ -9,6 +9,7 @@ files="\
 755 $built/runome-session /usr/bin/runome-session
 644 data/runome.desktop /usr/share/wayland-sessions/runome.desktop
 644 data/runome-session.target /usr/lib/systemd/user/runome-session.target
+644 data/runome-mimeapps.list /usr/share/applications/runome-mimeapps.list
 644 data/runome-portals.conf /usr/share/xdg-desktop-portal/runome-portals.conf"
 
 case ${1:-install} in
