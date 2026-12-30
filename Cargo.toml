@@ -1,7 +1,7 @@
 [package]
-name = "rnome-session"
+name = "runome-session"
 version = "0.1.0"
-description = "Starts and ends an RNOME login session"
+description = "Starts and ends a RUNOME login session"
 edition = "2024"
 rust-version = "1.100"
 publish = false

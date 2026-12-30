@@ -1,4 +1,4 @@
-//! Starts the RNOME shell and everything around it, and ends the session when the user leaves.
+//! Starts the RUNOME shell and everything around it, and ends the session when the user leaves.
 
 mod environment;
 mod inhibitors;
@@ -26,11 +26,11 @@ use crate::{
     shell::Shell,
 };
 
-const HELP: &str = "rnome-session, starts an RNOME login session
+const HELP: &str = "runome-session, starts a RUNOME login session
 
-Usage: rnome-session [options]
+Usage: runome-session [options]
 
-  --shell PROGRAM  Use this program as the shell instead of rnome-shell
+  --shell PROGRAM  Use this program as the shell instead of runome-shell
   --help           Show this text
 
 Login screens run this program. It needs a login on a terminal of this computer.";
@@ -45,7 +45,7 @@ struct Options {
 
 fn parse_options(arguments: impl IntoIterator<Item = String>) -> Result<Options, String> {
     let mut options = Options {
-        shell: "rnome-shell".to_owned(),
+        shell: "runome-shell".to_owned(),
         is_help: false,
     };
     let mut arguments = arguments.into_iter();
@@ -166,7 +166,7 @@ fn main() -> ExitCode {
         println!("{HELP}");
         return ExitCode::SUCCESS;
     }
-    let filter = EnvFilter::try_from_env("RNOME_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_env("RUNOME_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)

@@ -5,8 +5,8 @@ use std::{collections::HashMap, env};
 pub type Variables = HashMap<String, String>;
 
 const DESKTOP_VARIABLES: [(&str, &str); 3] = [
-    ("XDG_CURRENT_DESKTOP", "RNOME:GNOME"),
-    ("XDG_SESSION_DESKTOP", "rnome"),
+    ("XDG_CURRENT_DESKTOP", "RUNOME:GNOME"),
+    ("XDG_SESSION_DESKTOP", "runome"),
     ("XDG_SESSION_TYPE", "wayland"),
 ];
 
@@ -51,7 +51,7 @@ mod tests {
         let variables = session_variables();
         assert_eq!(
             variables.get("XDG_CURRENT_DESKTOP").map(String::as_str),
-            Some("RNOME:GNOME")
+            Some("RUNOME:GNOME")
         );
     }
 

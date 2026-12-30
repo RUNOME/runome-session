@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=RUNOME
+Comment=The RUNOME desktop
+Exec=runome-session
+TryExec=runome-session
+Type=Application
+DesktopNames=RUNOME;GNOME;

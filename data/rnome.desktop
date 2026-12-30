@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=RNOME
-Comment=The RNOME desktop
-Exec=rnome-session
-TryExec=rnome-session
-Type=Application
-DesktopNames=RNOME;GNOME;

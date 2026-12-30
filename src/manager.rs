@@ -164,7 +164,7 @@ impl GnomeInterface {
 
     #[zbus(property)]
     fn session_name(&self) -> &str {
-        "rnome"
+        "runome"
     }
 
     #[zbus(property)]
@@ -184,10 +184,10 @@ impl GnomeInterface {
     pub async fn session_over(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
 }
 
-/// The interface between the session and the RNOME shell.
+/// The interface between the session and the RUNOME shell.
 pub struct ShellInterface(pub Shared);
 
-#[zbus::interface(name = "org.rnome.SessionManager")]
+#[zbus::interface(name = "org.runome.SessionManager")]
 impl ShellInterface {
     /// Says that programs can start.
     fn shell_ready(&self) -> fdo::Result<()> {

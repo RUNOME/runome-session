@@ -6,7 +6,7 @@ use zbus::{Connection, OwnedObjectPath, fdo::DBusProxy};
 use crate::environment::{DISPLAY_VARIABLES, Variables};
 
 /// Starts autostart programs and everything else that waits for a desktop.
-const SESSION_TARGET: &str = "rnome-session.target";
+const SESSION_TARGET: &str = "runome-session.target";
 const REPLACE_JOBS: &str = "replace";
 
 #[zbus::proxy(

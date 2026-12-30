@@ -1,15 +1,15 @@
 #!/bin/sh
-# Installs or removes rnome-session after it was built with "cargo build --release".
+# Installs or removes runome-session after it was built with "cargo build --release".
 set -eu
 cd "$(dirname "$0")"
 built=${CARGO_TARGET_DIR:-target}/release
 # Packages set DESTDIR to collect the files in a folder.
 root=${DESTDIR:-}
 files="\
-755 $built/rnome-session /usr/bin/rnome-session
-644 data/rnome.desktop /usr/share/wayland-sessions/rnome.desktop
-644 data/rnome-session.target /usr/lib/systemd/user/rnome-session.target
-644 data/rnome-portals.conf /usr/share/xdg-desktop-portal/rnome-portals.conf"
+755 $built/runome-session /usr/bin/runome-session
+644 data/runome.desktop /usr/share/wayland-sessions/runome.desktop
+644 data/runome-session.target /usr/lib/systemd/user/runome-session.target
+644 data/runome-portals.conf /usr/share/xdg-desktop-portal/runome-portals.conf"
 
 case ${1:-install} in
 install)
