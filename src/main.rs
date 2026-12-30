@@ -3,6 +3,7 @@
 mod environment;
 mod inhibitors;
 mod manager;
+mod screen_saver;
 mod services;
 mod shell;
 
@@ -65,7 +66,10 @@ async fn watch_programs(bus: &Connection, session: &Session) -> zbus::Result<()>
     while let Some(change) = changes.next().await {
         let change = change.args()?;
         if change.new_owner().is_none() {
-            session.program_left(change.name());
+            let has_changed = session.program_left(change.name());
+            if has_changed {
+                screen_saver::announce(bus.object_server()).await?;
+            }
         }
     }
     Ok(())
@@ -98,6 +102,7 @@ async fn run(options: &Options) -> Result<Ending, AnyError> {
         .await
         .map_err(|error| format!("another session may be running: {error}"))?;
 
+    screen_saver::serve(&bus, &session).await;
     let variables = environment::session_variables();
     services::share_variables(&bus, &variables).await;
     let shell = Shell::start(&options.shell, &variables, events)

@@ -66,8 +66,25 @@ impl Session {
         std::mem::take(&mut state.variables)
     }
 
-    pub fn program_left(&self, owner: &str) {
-        self.state().inhibitors.remove_owner(owner);
+    /// Forgets the requests of a program and returns whether that changed anything.
+    pub fn program_left(&self, owner: &str) -> bool {
+        let mut state = self.state();
+        let before = state.inhibitors.flags();
+        state.inhibitors.remove_owner(owner);
+        state.inhibitors.flags() != before
+    }
+
+    pub fn add_inhibitor(&self, inhibitor: Inhibitor) -> u32 {
+        self.state().inhibitors.add(inhibitor)
+    }
+
+    /// Takes back a request, which only its own program can do.
+    pub fn remove_inhibitor(&self, cookie: u32, owner: &str) -> fdo::Result<()> {
+        if self.state().inhibitors.remove(cookie, owner) {
+            Ok(())
+        } else {
+            Err(fdo::Error::InvalidArgs(format!("There is no request {cookie}")))
+        }
     }
 
     fn send(&self, event: Event) -> fdo::Result<()> {
@@ -89,7 +106,8 @@ impl Session {
 
 type Shared = std::sync::Arc<Session>;
 
-fn sender(header: &Header<'_>) -> String {
+/// Returns the connection a message came from.
+pub fn sender(header: &Header<'_>) -> String {
     header.sender().map(ToString::to_string).unwrap_or_default()
 }
 
@@ -112,28 +130,34 @@ impl GnomeInterface {
         Ok(())
     }
 
-    fn inhibit(
+    async fn inhibit(
         &self,
         app_id: String,
         _window: u32,
         reason: String,
         flags: u32,
         #[zbus(header)] header: Header<'_>,
-    ) -> u32 {
-        self.0.state().inhibitors.add(Inhibitor {
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<u32> {
+        let cookie = self.0.add_inhibitor(Inhibitor {
             owner: sender(&header),
             app_id,
             reason,
             flags,
-        })
+        });
+        self.inhibited_actions_changed(&emitter).await?;
+        Ok(cookie)
     }
 
-    fn uninhibit(&self, cookie: u32, #[zbus(header)] header: Header<'_>) -> fdo::Result<()> {
-        if self.0.state().inhibitors.remove(cookie, &sender(&header)) {
-            Ok(())
-        } else {
-            Err(fdo::Error::InvalidArgs(format!("There is no request {cookie}")))
-        }
+    async fn uninhibit(
+        &self,
+        cookie: u32,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
+        self.0.remove_inhibitor(cookie, &sender(&header))?;
+        self.inhibited_actions_changed(&emitter).await?;
+        Ok(())
     }
 
     fn is_inhibited(&self, flags: u32) -> bool {

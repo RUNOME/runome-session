@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 /// Bits that say what a program wants to prevent.
 pub mod prevents {
     pub const LOG_OUT: u32 = 1;
+    /// Counts as nobody using the computer.
+    pub const IDLE: u32 = 8;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
