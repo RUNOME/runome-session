@@ -1,9 +1,13 @@
 //! The user services and the computer itself, both managed by systemd.
 
+use rtk::autostart;
 use tracing::{info, warn};
 use zbus::{Connection, OwnedObjectPath, fdo::DBusProxy};
 
-use crate::environment::{DISPLAY_VARIABLES, Variables};
+use crate::{
+    environment::{DISPLAY_VARIABLES, Variables},
+    programs::Programs,
+};
 
 /// Starts autostart programs and everything else that waits for a desktop.
 const SESSION_TARGET: &str = "runome-session.target";
@@ -56,9 +60,17 @@ pub async fn share_variables(bus: &Connection, variables: &Variables) {
     if let Err(error) = share_with_bus(bus, variables).await {
         warn!(%error, "Programs started by D-Bus may not find the desktop");
     }
-    if let Err(error) = share_with_services(bus, variables).await {
+    if let Err(error) = share_with_services(bus, variables).await
+        && !is_without_systemd(&error)
+    {
         warn!(%error, "Services may not find the desktop");
     }
+}
+
+/// Returns whether the computer has no systemd that could take care of services.
+fn is_without_systemd(error: &zbus::Error) -> bool {
+    const NOBODY: &str = "org.freedesktop.DBus.Error.ServiceUnknown";
+    matches!(error, zbus::Error::MethodError(name, ..) if name.as_str() == NOBODY)
 }
 
 async fn start_target(bus: &Connection) -> zbus::Result<()> {
@@ -67,11 +79,14 @@ async fn start_target(bus: &Connection) -> zbus::Result<()> {
     Ok(())
 }
 
-pub async fn start(bus: &Connection) {
+/// Starts what belongs to the session and returns the programs that this one has to end again.
+pub async fn start(bus: &Connection, variables: &Variables) -> Programs {
     match start_target(bus).await {
         Ok(()) => info!("Started the services of the session"),
+        Err(error) if is_without_systemd(&error) => return Programs::start(autostart::commands(), variables),
         Err(error) => warn!(%error, "Autostart programs and services will not run"),
     }
+    Programs::default()
 }
 
 async fn stop_target(bus: &Connection) -> zbus::Result<()> {
@@ -83,7 +98,9 @@ async fn stop_target(bus: &Connection) -> zbus::Result<()> {
 
 /// Stops what the session started and forgets where the desktop was.
 pub async fn stop(bus: &Connection) {
-    if let Err(error) = stop_target(bus).await {
+    if let Err(error) = stop_target(bus).await
+        && !is_without_systemd(&error)
+    {
         warn!(%error, "Some services may still run");
     }
 }

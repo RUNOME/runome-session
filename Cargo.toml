@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 futures = "0.3"
+rtk = { path = "../rtk", default-features = false }
 runome-settings-daemon = { path = "../runome-settings-daemon" }
 rustix = { version = "1", features = ["process"] }
 signal-hook = "0.4"

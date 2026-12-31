@@ -3,11 +3,20 @@
 mod environment;
 mod inhibitors;
 mod manager;
+mod programs;
 mod screen_saver;
 mod services;
 mod shell;
 
-use std::{env, io, pin::pin, process::ExitCode, sync::Arc, thread};
+use std::{
+    env, io,
+    os::unix::process::CommandExt,
+    path::Path,
+    pin::pin,
+    process::{Command, ExitCode},
+    sync::Arc,
+    thread,
+};
 
 use futures::{
     StreamExt,
@@ -24,6 +33,7 @@ use zbus::{Connection, connection, fdo::DBusProxy};
 
 use crate::{
     manager::{BUS_NAME, Ending, Event, GnomeInterface, OBJECT_PATH, Session, ShellInterface},
+    programs::Programs,
     shell::Shell,
 };
 
@@ -113,11 +123,13 @@ async fn run(options: &Options) -> Result<Ending, AnyError> {
         }
         std::future::pending::<Result<Ending, AnyError>>().await
     };
-    let result = select(pin!(follow(&bus, &session, received)), pin!(watch))
+    let mut programs = Programs::default();
+    let result = select(pin!(follow(&bus, &session, received, &mut programs)), pin!(watch))
         .await
         .factor_first()
         .0;
     services::stop(&bus).await;
+    programs.stop();
     shell.stop();
     result
 }
@@ -126,14 +138,18 @@ async fn follow(
     bus: &Connection,
     session: &Session,
     mut received: UnboundedReceiver<Event>,
+    programs: &mut Programs,
 ) -> Result<Ending, AnyError> {
     let served = bus.object_server().interface::<_, GnomeInterface>(OBJECT_PATH).await?;
     let emitter = served.signal_emitter();
     while let Some(event) = received.next().await {
         match event {
             Event::ShellReady => {
-                services::share_variables(bus, &session.start_running()).await;
-                services::start(bus).await;
+                let variables = session.start_running();
+                services::share_variables(bus, &variables).await;
+                let mut all = environment::session_variables();
+                all.extend(variables);
+                *programs = services::start(bus, &all).await;
                 GnomeInterface::session_running(emitter).await?;
                 info!("The session is running");
             }
@@ -159,6 +175,22 @@ async fn run_and_finish(options: &Options) -> Result<(), AnyError> {
     Ok(())
 }
 
+/// Returns whether the login brought a bus for the programs of the user.
+fn has_bus() -> bool {
+    let is_there = |folder| Path::new(&folder).join("bus").exists();
+    env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some() || env::var_os("XDG_RUNTIME_DIR").is_some_and(is_there)
+}
+
+/// Turns into the same session with a bus of its own, so this returns only after an error.
+fn start_with_bus() -> io::Error {
+    let program = match env::current_exe() {
+        Ok(program) => program,
+        Err(error) => return error,
+    };
+    let mut command = Command::new("dbus-run-session");
+    command.arg("--").arg(program).args(env::args_os().skip(1)).exec()
+}
+
 fn main() -> ExitCode {
     let options = match parse_options(env::args().skip(1)) {
         Ok(options) => options,
@@ -176,6 +208,11 @@ fn main() -> ExitCode {
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .init();
+    if !has_bus() {
+        let error = start_with_bus();
+        error!(%error, "The session needs D-Bus, which could not start");
+        return ExitCode::FAILURE;
+    }
     if let Err(error) = zbus::block_on(run_and_finish(&options)) {
         error!(%error, "The session failed");
         return ExitCode::FAILURE;

@@ -1,0 +1,5 @@
+[[PackageOverrides]]
+name = "rtk"
+ecosystem = "crates.io"
+ignore = true
+reason = "The toolkit of RUNOME shares its name with an unrelated program."
