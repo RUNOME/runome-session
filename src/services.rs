@@ -1,8 +1,11 @@
 //! The user services and the computer itself, both managed by systemd.
 
-use rtk::autostart;
 use tracing::{info, warn};
-use zbus::{Connection, OwnedObjectPath, fdo::DBusProxy};
+use zbus::{
+    Connection, OwnedObjectPath,
+    fdo::{self, DBusProxy},
+    names::WellKnownName,
+};
 
 use crate::{
     environment::{DISPLAY_VARIABLES, Variables},
@@ -12,6 +15,8 @@ use crate::{
 /// Starts autostart programs and everything else that waits for a desktop.
 const SESSION_TARGET: &str = "runome-session.target";
 const REPLACE_JOBS: &str = "replace";
+/// The settings service, which D-Bus starts where systemd does not.
+const SETTINGS_NAME: WellKnownName<'static> = WellKnownName::from_static_str_unchecked("org.runome.Settings");
 
 #[zbus::proxy(
     interface = "org.freedesktop.systemd1.Manager",
@@ -69,8 +74,16 @@ pub async fn share_variables(bus: &Connection, variables: &Variables) {
 
 /// Returns whether the computer has no systemd that could take care of services.
 fn is_without_systemd(error: &zbus::Error) -> bool {
-    const NOBODY: &str = "org.freedesktop.DBus.Error.ServiceUnknown";
-    matches!(error, zbus::Error::MethodError(name, ..) if name.as_str() == NOBODY)
+    matches!(error, zbus::Error::FDO(error) if matches!(**error, fdo::Error::ServiceUnknown(_)))
+}
+
+async fn start_settings(bus: &Connection) -> zbus::Result<()> {
+    // D-Bus has no options for a start, so the number is always 0.
+    DBusProxy::new(bus)
+        .await?
+        .start_service_by_name(SETTINGS_NAME, 0)
+        .await?;
+    Ok(())
 }
 
 async fn start_target(bus: &Connection) -> zbus::Result<()> {
@@ -83,7 +96,13 @@ async fn start_target(bus: &Connection) -> zbus::Result<()> {
 pub async fn start(bus: &Connection, variables: &Variables) -> Programs {
     match start_target(bus).await {
         Ok(()) => info!("Started the services of the session"),
-        Err(error) if is_without_systemd(&error) => return Programs::start(autostart::commands(), variables),
+        Err(error) if is_without_systemd(&error) => {
+            info!("There is no systemd, so the session starts its programs itself");
+            if let Err(error) = start_settings(bus).await {
+                warn!(%error, "The settings service does not run");
+            }
+            return Programs::start(variables).await;
+        }
         Err(error) => warn!(%error, "Autostart programs and services will not run"),
     }
     Programs::default()
@@ -113,4 +132,16 @@ pub async fn power_off() -> zbus::Result<()> {
 pub async fn restart() -> zbus::Result<()> {
     let computer = Connection::system().await?;
     ComputerProxy::new(&computer).await?.reboot(false).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_systemd_is_told_from_other_errors() {
+        let error = |error: fdo::Error| zbus::Error::FDO(Box::new(error));
+        assert!(is_without_systemd(&error(fdo::Error::ServiceUnknown(String::new()))));
+        assert!(!is_without_systemd(&error(fdo::Error::AccessDenied(String::new()))));
+    }
 }
