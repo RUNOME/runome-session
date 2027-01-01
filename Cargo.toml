@@ -1,6 +1,6 @@
 [package]
 name = "runome-session"
-version = "0.1.0"
+version = "0.1.1"
 description = "Starts and ends a RUNOME login session"
 edition = "2024"
 rust-version = "1.100"
@@ -14,7 +14,7 @@ rustix = { version = "1", features = ["process"] }
 signal-hook = "0.4"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
-zbus = "6.10"
+zbus = "6.12"
 
 [lints.rust]
 unsafe_code = "deny"
